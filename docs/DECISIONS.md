@@ -665,9 +665,9 @@ a secret, write permission, a cloud command, an environment or an action that is
 **Why a workflow.** Publishing from a branch only offers the repository root or `docs/`, and it
 would publish on every push.
 
-**Not verified.** The workflow has never run. Pages has to be switched on first, which the owner
-does after the repository is public. If Pages is off, the `configure-pages` step is expected to
-stop the run before anything is published.
+**Verified on 2027-01-01.** Pages was switched on with GitHub Actions as its source, and the first run
+published the page. The live files were identical to `web/`. A run while Pages is off was not tried;
+the `configure-pages` step is expected to stop it.
 
 **Sources** (accessed 2027-01-01):
 

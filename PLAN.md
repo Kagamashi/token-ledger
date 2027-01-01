@@ -208,7 +208,7 @@ matched by their reviewed meter IDs. Adding a model still goes through `prices f
 - [x] The minimum deployment is shown apart from the calculation
 - [x] Sizing constants checked against Microsoft Learn on 2027-01-01
 - [x] Web page in `web/`, tested against the command line (ADR-0016)
-- [ ] Web page published with GitHub Pages (ADR-0017)
+- [x] Web page published with GitHub Pages at <https://kagamashi.github.io/token-ledger/> (ADR-0017)
 
 ```
 token-ledger breakeven --model gpt-4.1 --rpm 1000 \
@@ -257,22 +257,11 @@ or CLI-driven exception.
 
 ---
 
-## Before making the repo public
+## Published on 2027-01-01
 
-Publish a **fresh copy with one commit**, never this repository's history: old commits carry author
-addresses that should stay private. The commands are in [NEXT.md](NEXT.md).
-
-- [x] `gitleaks detect --source . --config .gitleaks.toml` over **full history**: no leaks
-      (2027-01-01). Run it again on the fresh copy.
-- [x] Re-read every file for employer, client, internal hostname, tenant or subscription
-      identifiers: none found (2027-01-01). The only GUIDs are placeholders and public Azure meter
-      IDs.
-- [x] Confirm no workflow deploys, deletes or changes a cloud resource on `push` or
-      `pull_request` (see `CLAUDE.md`), and that CI still needs no Azure credentials.
-      `tests/test_workflows.py` checks it on every run.
-- [ ] On launch day, before making the copy, refresh the prices so `fetched_at` is not stale:
-      `uv run token-ledger prices refresh`, then `uv run python scripts/build_web_data.py`. Update
-      the dates and figures in `README.md` and `docs/COSTS.md` until `uv run pytest` passes, and
-      merge that. The last refresh, on 2027-01-01, changed no price.
-- [ ] Turn on branch protection for `main` immediately after going public. GitHub offers it only
-      for public repositories or on a paid plan.
+- [x] `gitleaks` found nothing, and every file was read for identifiers that must not be public.
+- [x] No workflow can change a cloud resource on `push` or `pull_request`, and CI needs no Azure
+      credentials. `tests/test_workflows.py` checks it on every run.
+- [x] Prices refreshed on the same day; nothing had changed.
+- [x] `main` is protected: changes need a pull request with green CI, and force pushes and deletion
+      are blocked, for the owner too.
