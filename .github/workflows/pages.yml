@@ -1,0 +1,52 @@
+# Publishes web/ to GitHub Pages. Manual start only: nothing here may run on push or pull_request.
+#
+# It needs a public repository (or a paid plan) and, once, Settings -> Pages -> Source: GitHub
+# Actions. While Pages is off, the "Check that Pages is on" step stops the run. That step does not
+# check that the source is GitHub Actions.
+name: Publish web calculator
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  check:
+    name: Test before publishing
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+      - uses: astral-sh/setup-uv@v7
+      - run: uv sync --all-extras --dev
+      - run: uv run pytest
+      - name: Check that Pages is on
+        uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: web
+    permissions:
+      contents: read
+      pages: read
+
+  deploy:
+    name: Publish
+    needs: check
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

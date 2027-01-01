@@ -1,0 +1,38 @@
+# gitleaks configuration for token-ledger.
+#
+# Policy: inherit the full upstream ruleset, then allowlist only documentation placeholders.
+# Never add an allowlist entry to silence a finding on a real credential — rotate it instead.
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "azure-subscription-or-tenant-guid"
+description = "Bare GUID that may be an Azure subscription, tenant, or object ID"
+regex = '''(?i)\b(subscription[-_ ]?id|tenant[-_ ]?id|client[-_ ]?id|object[-_ ]?id)["'\s:=]{1,6}([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\b'''
+tags = ["azure", "disclosure"]
+
+[rules.allowlist]
+# The all-zero GUID is the canonical documentation placeholder.
+regexes = [
+  '''0{8}-0{4}-0{4}-0{4}-0{12}''',
+]
+
+[allowlist]
+description = "Documentation placeholders and vendored lock files"
+
+paths = [
+  '''\.terraform\.lock\.hcl$''',
+  '''uv\.lock$''',
+  '''(^|/)\.gitleaks\.toml$''',
+]
+
+regexes = [
+  # Canonical all-zero placeholder GUID used throughout the docs.
+  '''0{8}-0{4}-0{4}-0{4}-0{12}''',
+  # Angle-bracket and dollar-brace placeholders: <your-key>, ${var.something}.
+  '''<[A-Za-z0-9 _.\-]+>''',
+  '''\$\{[A-Za-z0-9_.\[\]"]+\}''',
+  # Example.com / contoso-style hostnames used in documentation.
+  '''(?i)\b(example|contoso|fabrikam)\.(com|net|org)\b''',
+]

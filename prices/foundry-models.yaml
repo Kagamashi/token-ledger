@@ -1,0 +1,325 @@
+# Token price table for Microsoft Foundry model deployments.
+#
+# EVERY PRICE BELOW IS A HYPOTHESIS, NOT A QUOTE.
+#
+# These are public list prices for one region and one currency, read from the
+# Azure Retail Prices API on the date in `source.fetched_at`. They exclude every
+# agreement-specific discount, credit, commitment and tax. Treat a chargeback
+# report built on them as an internal allocation of cost, never as an invoice.
+#
+# Refresh with:  token-ledger prices refresh
+# It updates the meters below by meter_id and bumps `source.fetched_at` together, so the
+# table and its provenance can never drift apart. Review the diff before committing. To add
+# a model, find its meters with `token-ledger prices fetch --region swedencentral`.
+#
+# Meter naming is irregular: the Retail Prices API calls this model family
+# "gpt 4.1 mini" (spaces) in `meterName`, while fine-tuning meters for the same
+# model use "gpt-4.1-mini" (hyphens). The mapping from meter name to
+# model/deployment_type/token_type is therefore reviewed by a human, not inferred.
+# `Gl`/`glbl` in a meter name means Global Standard, `Dz`/`Data Zone` means Data
+# Zone Standard, and `regnl` means Regional Standard.
+
+schema_version: 1
+
+source:
+  api: https://prices.azure.com/api/retail/prices
+  docs: https://learn.microsoft.com/en-us/rest/api/cost-management/retail-prices/azure-retail-prices
+  filter: "serviceName eq 'Foundry Models' and armRegionName eq 'swedencentral' and priceType eq 'Consumption'"
+  fetched_at: "2027-01-01"
+  currency: USD
+  note: >-
+    Hypothesis, not a quote. Public list prices for Sweden Central in USD, excluding
+    all discounts, credits, commitments and tax. Verify against your own invoice
+    before billing anyone. Azure pricing web pages render prices client-side and
+    return no usable figures to an automated client, which is why this table is
+    sourced from the Retail Prices API instead.
+
+meters:
+  # --- gpt-5.4-mini, Global Standard -------------------------------------------
+  # This is the model the lab deploys (ADR-0010). Its meters are per 1M tokens, while
+  # the gpt-4.1 family below is per 1K. Reasoning tokens are billed as output.
+  # The "pp" meters with similar names are a different offer at twice the price.
+  - model: gpt-5.4-mini
+    deployment_type: GlobalStandard
+    token_type: input
+    meter_id: 5b48fee4-7a0f-5596-9df6-6f54c6c16080
+    meter_name: 5.4 mini Inp Gl 1M Tokens
+    unit_of_measure: 1M
+    unit_price: 0.75
+    effective_start_date: "2026-03-01"
+
+  - model: gpt-5.4-mini
+    deployment_type: GlobalStandard
+    token_type: cached_input
+    meter_id: 1fe2fb18-bc09-569d-bbb5-c4ad834c71b4
+    meter_name: 5.4 mini cd Inp Gl 1M Tokens
+    unit_of_measure: 1M
+    unit_price: 0.075
+    effective_start_date: "2026-03-01"
+
+  - model: gpt-5.4-mini
+    deployment_type: GlobalStandard
+    token_type: output
+    meter_id: 48adaa34-4229-5aca-8a44-b2e3c3b91f64
+    meter_name: 5.4 mini Opt Gl 1M Tokens
+    unit_of_measure: 1M
+    unit_price: 4.5
+    effective_start_date: "2026-03-01"
+
+  # --- gpt-4.1, Global Standard ------------------------------------------------
+  # gpt-4.1 and gpt-4.1-mini retire on 2027-04-14. Kept so that older usage can still
+  # be priced.
+  - model: gpt-4.1
+    deployment_type: GlobalStandard
+    token_type: input
+    meter_id: 41e1f0ab-c2cb-55a5-8a46-0132c5380ed0
+    meter_name: gpt 4.1 Inp glbl Tokens
+    unit_of_measure: 1K
+    unit_price: 0.002
+    effective_start_date: "2025-04-01"
+
+  - model: gpt-4.1
+    deployment_type: GlobalStandard
+    token_type: cached_input
+    meter_id: df8e42f1-a881-5636-a4c6-688c47ffbb50
+    meter_name: gpt 4.1 cached Inp glbl Tokens
+    unit_of_measure: 1K
+    unit_price: 0.0005
+    effective_start_date: "2025-04-01"
+
+  - model: gpt-4.1
+    deployment_type: GlobalStandard
+    token_type: output
+    meter_id: 63fb56c4-2e3f-51ab-979f-27bf9b83a977
+    meter_name: gpt 4.1 Outp glbl Tokens
+    unit_of_measure: 1K
+    unit_price: 0.008
+    effective_start_date: "2025-04-01"
+
+  # --- gpt-4.1-mini, Global Standard -------------------------------------------
+  - model: gpt-4.1-mini
+    deployment_type: GlobalStandard
+    token_type: input
+    meter_id: 6ee3bd5d-85f1-543b-b478-ec44c7825072
+    meter_name: gpt 4.1 mini Inp glbl Tokens
+    unit_of_measure: 1K
+    unit_price: 0.0004
+    effective_start_date: "2025-04-01"
+
+  - model: gpt-4.1-mini
+    deployment_type: GlobalStandard
+    token_type: cached_input
+    meter_id: 08e3ffd8-ddc6-5e6e-995a-ffd248d32fa1
+    meter_name: gpt 4.1 mini cached Inp glbl Tokens
+    unit_of_measure: 1K
+    unit_price: 0.0001
+    effective_start_date: "2025-04-01"
+
+  - model: gpt-4.1-mini
+    deployment_type: GlobalStandard
+    token_type: output
+    meter_id: b988c77d-78c1-5d70-8dfa-4e841f490ff8
+    meter_name: gpt 4.1 mini Outp glbl Tokens
+    unit_of_measure: 1K
+    unit_price: 0.0016
+    effective_start_date: "2025-04-01"
+
+  # === Added for the M4 break-even calculator, which compares each provisioned type
+  # with the pay-as-you-go type that has the same data residency (ADR-0012). The API
+  # lists no Regional Standard meters for gpt-5.4-mini or gpt-5.2 in this region.
+
+  # --- gpt-5.4-mini, Data Zone Standard ----------------------------------------
+  - model: gpt-5.4-mini
+    deployment_type: DataZoneStandard
+    token_type: input
+    meter_id: fc81bb98-83fa-569b-a361-70d5904b285d
+    meter_name: 5.4 mini Inp Dz 1M Tokens
+    unit_of_measure: 1M
+    unit_price: 0.825000
+    effective_start_date: "2026-03-01"
+
+  - model: gpt-5.4-mini
+    deployment_type: DataZoneStandard
+    token_type: cached_input
+    meter_id: 41b51273-5b41-5b0b-ba4b-3900379c9800
+    meter_name: 5.4 mini cd Inp Dz 1M Tokens
+    unit_of_measure: 1M
+    unit_price: 0.082500
+    effective_start_date: "2026-03-01"
+
+  - model: gpt-5.4-mini
+    deployment_type: DataZoneStandard
+    token_type: output
+    meter_id: 3167a76c-f4a1-53f1-8784-362e76c0787e
+    meter_name: 5.4 mini Opt Dz 1M Tokens
+    unit_of_measure: 1M
+    unit_price: 4.950000
+    effective_start_date: "2026-03-01"
+
+  # --- gpt-5.2, Global Standard ------------------------------------------------
+  - model: gpt-5.2
+    deployment_type: GlobalStandard
+    token_type: input
+    meter_id: 337e440f-9303-5d68-a3c0-44af3441f2f3
+    meter_name: GPT 5.2 inp Gl 1M Tokens
+    unit_of_measure: 1M
+    unit_price: 1.750000
+    effective_start_date: "2025-12-01"
+
+  - model: gpt-5.2
+    deployment_type: GlobalStandard
+    token_type: cached_input
+    meter_id: 9c8a88ca-fa7c-5b40-b117-c9f65b56eab9
+    meter_name: GPT 5.2 cd inp Gl 1M Tokens
+    unit_of_measure: 1M
+    unit_price: 0.175000
+    effective_start_date: "2025-12-01"
+
+  - model: gpt-5.2
+    deployment_type: GlobalStandard
+    token_type: output
+    meter_id: 101f4f42-dbc7-5534-823b-c3a28efe8701
+    meter_name: GPT 5.2 opt Gl 1M Tokens
+    unit_of_measure: 1M
+    unit_price: 14.000000
+    effective_start_date: "2025-12-01"
+
+  # --- gpt-5.2, Data Zone Standard ---------------------------------------------
+  - model: gpt-5.2
+    deployment_type: DataZoneStandard
+    token_type: input
+    meter_id: a654d15f-29fd-5dea-b6b2-12c8d230e344
+    meter_name: GPT 5.2 inp Dz 1M Tokens
+    unit_of_measure: 1M
+    unit_price: 1.925000
+    effective_start_date: "2025-12-01"
+
+  - model: gpt-5.2
+    deployment_type: DataZoneStandard
+    token_type: cached_input
+    meter_id: 77d67ba3-482f-5260-bb8e-f1e614134b77
+    meter_name: GPT 5.2 cd inp Dz 1M Tokens
+    unit_of_measure: 1M
+    unit_price: 0.192500
+    effective_start_date: "2025-12-01"
+
+  - model: gpt-5.2
+    deployment_type: DataZoneStandard
+    token_type: output
+    meter_id: 7d70ae55-cf37-5df3-b8d3-1ececa5918b7
+    meter_name: GPT 5.2 opt Dz 1M Tokens
+    unit_of_measure: 1M
+    unit_price: 15.400000
+    effective_start_date: "2025-12-01"
+
+  # --- gpt-4.1, Data Zone Standard ---------------------------------------------
+  - model: gpt-4.1
+    deployment_type: DataZoneStandard
+    token_type: input
+    meter_id: 55f82ecc-5e15-5e12-91f2-3fee86e8fb3e
+    meter_name: gpt 4.1 Inp Data Zone Tokens
+    unit_of_measure: 1K
+    unit_price: 0.002200
+    effective_start_date: "2025-04-01"
+
+  - model: gpt-4.1
+    deployment_type: DataZoneStandard
+    token_type: cached_input
+    meter_id: a8927796-72b9-5516-9ec4-7098b1af733a
+    meter_name: gpt 4.1 cached Inp Data Zone Tokens
+    unit_of_measure: 1K
+    unit_price: 0.000550
+    effective_start_date: "2025-04-01"
+
+  - model: gpt-4.1
+    deployment_type: DataZoneStandard
+    token_type: output
+    meter_id: 0f842d9f-7ad0-520f-bbb4-078cc8b3f314
+    meter_name: gpt 4.1 Outp Data Zone Tokens
+    unit_of_measure: 1K
+    unit_price: 0.008800
+    effective_start_date: "2025-04-01"
+
+  # --- gpt-4.1, Regional Standard ----------------------------------------------
+  - model: gpt-4.1
+    deployment_type: Standard
+    token_type: input
+    meter_id: 02cfde45-1ac4-5f6c-b040-d7407934f687
+    meter_name: gpt 4.1 Inp regnl Tokens
+    unit_of_measure: 1K
+    unit_price: 0.002420
+    effective_start_date: "2025-11-01"
+
+  - model: gpt-4.1
+    deployment_type: Standard
+    token_type: cached_input
+    meter_id: 87df9ffb-de4e-56d1-8bfe-5a18f5ca89dd
+    meter_name: gpt 4.1 cached Inp regnl Tokens
+    unit_of_measure: 1K
+    unit_price: 0.000605
+    effective_start_date: "2025-11-01"
+
+  - model: gpt-4.1
+    deployment_type: Standard
+    token_type: output
+    meter_id: 8e5dd35d-5d39-5ee6-a343-828b5c1e13d4
+    meter_name: gpt 4.1 Outp regnl Tokens
+    unit_of_measure: 1K
+    unit_price: 0.009680
+    effective_start_date: "2025-11-01"
+
+  # --- gpt-4.1-mini, Data Zone Standard ----------------------------------------
+  - model: gpt-4.1-mini
+    deployment_type: DataZoneStandard
+    token_type: input
+    meter_id: 3c1eb35d-8add-5e8b-8b85-cce154352ee1
+    meter_name: gpt 4.1 mini Inp Data Zone Tokens
+    unit_of_measure: 1K
+    unit_price: 0.000440
+    effective_start_date: "2025-04-01"
+
+  - model: gpt-4.1-mini
+    deployment_type: DataZoneStandard
+    token_type: cached_input
+    meter_id: 6aba7acd-eaff-5d76-8290-025219c3244c
+    meter_name: gpt 4.1 mini cached Inp DZone Tokens
+    unit_of_measure: 1K
+    unit_price: 0.000110
+    effective_start_date: "2025-04-01"
+
+  - model: gpt-4.1-mini
+    deployment_type: DataZoneStandard
+    token_type: output
+    meter_id: 3dff6466-c36f-5648-b1fb-eda772f4ebcc
+    meter_name: gpt 4.1 mini Outp Data Zone Tokens
+    unit_of_measure: 1K
+    unit_price: 0.001760
+    effective_start_date: "2025-04-01"
+
+  # --- gpt-4.1-mini, Regional Standard -----------------------------------------
+  - model: gpt-4.1-mini
+    deployment_type: Standard
+    token_type: input
+    meter_id: 181e1882-e7af-553a-9009-06cd03d607ce
+    meter_name: gpt 4.1 mini Inp regnl Tokens
+    unit_of_measure: 1K
+    unit_price: 0.000484
+    effective_start_date: "2025-11-01"
+
+  - model: gpt-4.1-mini
+    deployment_type: Standard
+    token_type: cached_input
+    meter_id: dc529271-ec80-5a5d-8df0-f6072b4de92b
+    meter_name: gpt 4.1 mini cached Inp regnl Tokens
+    unit_of_measure: 1K
+    unit_price: 0.000121
+    effective_start_date: "2025-11-01"
+
+  - model: gpt-4.1-mini
+    deployment_type: Standard
+    token_type: output
+    meter_id: 8fb186e6-33d9-57d9-ba84-fbe0803ed237
+    meter_name: gpt 4.1 mini Outp regnl Tokens
+    unit_of_measure: 1K
+    unit_price: 0.001936
+    effective_start_date: "2025-11-01"

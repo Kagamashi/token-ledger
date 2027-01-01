@@ -1,0 +1,51 @@
+// Billable usage per team, app and model. The M3 report runs this file verbatim.
+//
+// It returns tokens, not money: prices come from prices/foundry-models.yaml. The log table has
+// no cached-token column, so cached input cannot be separated from PromptTokens here.
+//
+// The caller defines the period first; _to is exclusive:
+//   let _from = datetime(2027-01-01); let _to = datetime(2027-02-01);
+// --- shared usage block: identical in every token query (tests/test_queries.py) ---
+// One row per model call. Long messages are split over several log rows, so the token
+// counts are collapsed per CorrelationId before anything is summed.
+let Calls = ApiManagementGatewayLlmLog
+    | where TimeGenerated >= _from and TimeGenerated < _to
+    | summarize
+        PromptTokens = max(PromptTokens),
+        CompletionTokens = max(CompletionTokens),
+        TotalTokens = max(TotalTokens),
+        Model = take_anyif(ModelName, isnotempty(ModelName)),
+        Deployment = take_anyif(DeploymentName, isnotempty(DeploymentName))
+        by CorrelationId;
+// Who made each call. The window is an hour wider on both sides, so a call at the edge of
+// the period still finds its caller.
+let Callers = ApiManagementGatewayLogs
+    | where TimeGenerated >= _from - 1h and TimeGenerated < _to + 1h
+    | extend AppHeader = coalesce(tostring(RequestHeaders["x-app-id"]), tostring(RequestHeaders["X-App-Id"]))
+    | summarize
+        Team = take_anyif(ApimSubscriptionId, isnotempty(ApimSubscriptionId)),
+        App = take_anyif(AppHeader, isnotempty(AppHeader))
+        by CorrelationId;
+// leftouter, not inner: tokens with no matching caller stay visible as "unattributed"
+// instead of disappearing from the total.
+let Usage = Calls
+    | join kind=leftouter Callers on CorrelationId
+    | project
+        Team = iff(isempty(Team), "unattributed", Team),
+        App = iff(isempty(App), "unknown", App),
+        Model = iff(isempty(Model), "unknown", Model),
+        Deployment = iff(isempty(Deployment), "unknown", Deployment),
+        HasTokens = isnotnull(TotalTokens),
+        PromptTokens = coalesce(tolong(PromptTokens), 0),
+        CompletionTokens = coalesce(tolong(CompletionTokens), 0),
+        TotalTokens = coalesce(tolong(TotalTokens), 0);
+// --- end of shared usage block ---
+Usage
+| summarize
+    Calls = count(),
+    CallsWithoutTokens = countif(not(HasTokens)),
+    PromptTokens = sum(PromptTokens),
+    CompletionTokens = sum(CompletionTokens),
+    TotalTokens = sum(TotalTokens)
+    by Team, App, Model, Deployment
+| order by Team asc, App asc, Model asc, Deployment asc

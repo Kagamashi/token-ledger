@@ -1,0 +1,128 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  secrets:
+    name: Secret scan
+    runs-on: ubuntu-latest
+    # On pull requests the action lists the PR's commits through the API, which the
+    # workflow-level `contents: read` does not cover. Read only: PR comments stay off.
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0 # gitleaks scans history, not just the tip
+      - name: gitleaks
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_ENABLE_COMMENTS: "false"
+
+  python:
+    name: Python
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: true
+      # pytest runs the web calculator's JavaScript against the Python one.
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+      - run: uv sync --all-extras --dev
+      - name: ruff check
+        run: uv run ruff check .
+      - name: ruff format
+        run: uv run ruff format --check .
+      - name: Web page data matches prices/
+        run: uv run python scripts/build_web_data.py --check
+      - name: pytest
+        run: uv run pytest
+      - name: CLI smoke test
+        run: |
+          uv run token-ledger --version
+          uv run token-ledger prices validate
+          uv run token-ledger prices show
+          uv run token-ledger breakeven --model gpt-5.2 --rpm 1000 --prompt-tokens 200 --response-tokens 20 --ptu-hourly-rate 1.00
+
+  terraform:
+    name: Terraform
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          # Keep in step with the version used locally, so a config that passes
+          # `terraform validate` on a workstation cannot fail in CI on syntax.
+          terraform_version: "1.17.3"
+      - name: Check for Terraform configuration
+        id: detect
+        run: |
+          # git ls-files, not a bash glob: without globstar, `**` matches exactly one
+          # directory level and would silently skip infra/terraform/envs/lab/.
+          if [ -n "$(git ls-files 'infra/terraform/*.tf')" ]; then
+            echo "found=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "No .tf files yet (M1 not started); skipping."
+            echo "found=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: terraform fmt
+        if: steps.detect.outputs.found == 'true'
+        run: terraform fmt -check -recursive infra/terraform
+      # `validate` needs an initialised working directory, but never a backend:
+      # CI must not touch remote state, and has no Azure credentials by design.
+      # Each directory under envs/ is a root module; fail if there is none to check.
+      - name: terraform validate
+        if: steps.detect.outputs.found == 'true'
+        run: |
+          shopt -s nullglob
+          roots=(infra/terraform/envs/*/)
+          if [ ${#roots[@]} -eq 0 ]; then
+            echo "::error::.tf files exist but infra/terraform/envs/ has no root module"
+            exit 1
+          fi
+          for root in "${roots[@]}"; do
+            echo "== $root"
+            terraform -chdir="$root" init -backend=false -input=false
+            terraform -chdir="$root" validate
+          done
+
+  tflint:
+    name: tflint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Check for Terraform configuration
+        id: detect
+        run: |
+          # git ls-files, not a bash glob: without globstar, `**` matches exactly one
+          # directory level and would silently skip infra/terraform/envs/lab/.
+          if [ -n "$(git ls-files 'infra/terraform/*.tf')" ]; then
+            echo "found=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "No .tf files yet (M1 not started); skipping."
+            echo "found=false" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: terraform-linters/setup-tflint@v6
+        if: steps.detect.outputs.found == 'true'
+      - name: tflint
+        if: steps.detect.outputs.found == 'true'
+        working-directory: infra/terraform
+        run: |
+          tflint --init
+          tflint --recursive

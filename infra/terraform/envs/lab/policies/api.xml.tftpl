@@ -1,0 +1,34 @@
+<policies>
+  <inbound>
+    <base />
+    <!-- Only a team product applies limits and metering. A key without one, such as the
+         built-in all-access subscription, would call the model unmetered. -->
+    <choose>
+      <when condition="@(context.Product == null)">
+        <return-response>
+          <set-status code="403" reason="Forbidden" />
+          <set-header name="Content-Type" exists-action="override">
+            <value>application/json</value>
+          </set-header>
+          <set-body>{"error":{"code":"TeamRequired","message":"Use a subscription key that belongs to a team product."}}</set-body>
+        </return-response>
+      </when>
+    </choose>
+    <set-backend-service backend-id="${backend_id}" />
+    <!-- No caller credential may reach the model endpoint. OpenAI SDKs always send an
+         Authorization header, which the managed identity token replaces. -->
+    <set-header name="api-key" exists-action="delete" />
+    <set-header name="Authorization" exists-action="delete" />
+    <set-query-parameter name="subscription-key" exists-action="delete" />
+    <authentication-managed-identity resource="https://cognitiveservices.azure.com" />
+  </inbound>
+  <backend>
+    <base />
+  </backend>
+  <outbound>
+    <base />
+  </outbound>
+  <on-error>
+    <base />
+  </on-error>
+</policies>

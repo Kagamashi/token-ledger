@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="dark light">
+<meta name="description" content="Is provisioned throughput (PTU) cheaper than paying per token for your Azure OpenAI workload? Runs in your browser. Nothing is sent anywhere.">
+<title>PTU or pay-as-you-go? — token-ledger</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<header>
+  <img src="icon.svg" alt="" width="48" height="48">
+  <div>
+    <h1>PTU or pay-as-you-go?</h1>
+    <p>Find out if provisioned throughput would be cheaper than paying per token for an Azure OpenAI workload.</p>
+  </div>
+</header>
+
+<main>
+  <noscript><p class="card">This calculator runs in your browser and needs JavaScript. The command line gives the same answer.</p></noscript>
+
+  <section id="answer" class="card" aria-labelledby="verdict">
+    <p id="eyebrow">Loading…</p>
+    <h2 id="verdict" role="status"></h2>
+    <p id="switch"></p>
+    <p class="source" id="answer-source"></p>
+  </section>
+
+  <form id="workload" class="card" autocomplete="off">
+    <fieldset>
+      <legend>Your workload</legend>
+      <div class="field wide">
+        <label for="model">Model</label>
+        <select id="model" name="model"></select>
+      </div>
+      <div class="field">
+        <label for="rpm">Peak requests per minute</label>
+        <input id="rpm" name="rpm" inputmode="numeric" aria-describedby="rpm-hint">
+        <small id="rpm-hint">PTUs are sized for this.</small>
+      </div>
+      <div class="field">
+        <label for="average-rpm">Average requests per minute</label>
+        <input id="average-rpm" name="average-rpm" inputmode="numeric" aria-describedby="average-hint">
+        <small id="average-hint">Over the whole month. Empty means the peak never stops.</small>
+      </div>
+      <div class="field">
+        <label for="prompt-tokens">Prompt tokens per request</label>
+        <input id="prompt-tokens" name="prompt-tokens" inputmode="numeric">
+      </div>
+      <div class="field">
+        <label for="response-tokens">Response tokens per request</label>
+        <input id="response-tokens" name="response-tokens" inputmode="numeric" aria-describedby="response-hint">
+        <small id="response-hint">Include reasoning tokens.</small>
+      </div>
+      <div class="field wide">
+        <label for="cache-rate">Cache rate, from 0 to 1</label>
+        <input id="cache-rate" name="cache-rate" inputmode="decimal" aria-describedby="cache-hint">
+        <small id="cache-hint">0.5 means half of the prompt tokens come from the prompt cache.</small>
+      </div>
+    </fieldset>
+    <fieldset>
+      <legend>The PTUs you would buy</legend>
+      <div class="field wide">
+        <label for="deployment">Deployment type</label>
+        <select id="deployment" name="deployment"></select>
+      </div>
+      <div class="field wide">
+        <label for="ptu-hourly-rate">Price of one PTU for one hour, in <span class="currency">USD</span></label>
+        <input id="ptu-hourly-rate" name="ptu-hourly-rate" inputmode="decimal" aria-describedby="rate-source">
+        <small id="rate-source"></small>
+        <div id="presets" role="group" aria-label="Public list prices per PTU per hour"></div>
+      </div>
+    </fieldset>
+    <div class="actions">
+      <button type="button" id="copy">Copy link to this result</button>
+      <span id="copied" role="status"></span>
+      <small>Your numbers stay in this browser. They are in the part of the address after #, which browsers do not send to a server.</small>
+    </div>
+  </form>
+
+  <div id="details">
+    <section class="card" aria-labelledby="cost-title">
+      <h2 id="cost-title">Cost per month</h2>
+      <div id="bars"></div>
+      <h3>At what load does the answer change?</h3>
+      <div id="strip" role="img"></div>
+      <p class="source" id="cost-source"></p>
+    </section>
+
+    <section class="card" aria-labelledby="rates-title">
+      <h2 id="rates-title">The same workload at each PTU list price</h2>
+      <div class="scroll" tabindex="0" role="region" aria-labelledby="rates-title">
+        <table id="rates">
+          <thead><tr><th scope="col">How you buy</th><th scope="col">PTU per month</th><th scope="col">Cheaper option</th><th scope="col">PTU wins above</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <p class="source" id="rates-source"></p>
+    </section>
+
+    <section class="card" aria-labelledby="sizing-title">
+      <h2 id="sizing-title">How many PTUs</h2>
+      <dl id="sizing"></dl>
+      <p class="source" id="sizing-source"></p>
+    </section>
+
+    <section class="card" aria-labelledby="tokens-title">
+      <h2 id="tokens-title">Token prices used</h2>
+      <table id="tokens">
+        <thead><tr><th scope="col">Tokens</th><th scope="col">Price per million</th><th scope="col">Source</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </section>
+
+    <details class="card">
+      <summary>Full report, and the command that prints it</summary>
+      <pre id="command" tabindex="0" aria-label="Command"></pre>
+      <pre id="report" tabindex="0" aria-label="Report"></pre>
+    </details>
+  </div>
+</main>
+
+<footer>
+  <p><strong>Every price here is a hypothesis, not a quote.</strong> They are public list prices for one region, without discounts or tax. Check your own agreement before you decide.</p>
+  <p>A provisioned deployment cannot be paused: it bills from creation to deletion. A reservation lowers the rate but does not reserve capacity, so deploy first and buy second.</p>
+  <p>The method is <a id="method" rel="noopener">Microsoft's published sizing formula</a>. This page is part of token-ledger and is not a Microsoft product.</p>
+</footer>
+</body>
+</html>

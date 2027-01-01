@@ -1,0 +1,82 @@
+# List price of one provisioned throughput unit (PTU), per deployment type and term.
+#
+# EVERY PRICE BELOW IS A HYPOTHESIS, NOT A QUOTE.
+#
+# The break-even calculator never uses these as a default: hourly and reservation rates differ
+# by three to six times, so a silent default would decide the answer (ADR-0012). They are here
+# as starting points for `--ptu-hourly-rate`.
+#
+# `price` covers the whole term for one PTU. Divide by the hours in the term (1, 730 or 8,760)
+# to get the hourly rate. The API labels reservation rows "1/Hour", but the price is for the
+# term.
+#
+# Refresh with:  token-ledger prices refresh
+# It updates the rates below by meter_id and term, and bumps `source.fetched_at`.
+
+schema_version: 1
+
+source:
+  api: https://prices.azure.com/api/retail/prices
+  docs: https://learn.microsoft.com/en-us/rest/api/cost-management/retail-prices/azure-retail-prices
+  filter: "serviceName eq 'Foundry Models' and armRegionName eq 'swedencentral'"
+  fetched_at: "2027-01-01"
+  currency: USD
+  note: >-
+    Hypothesis, not a quote. Public list prices for Sweden Central in USD, excluding all
+    discounts, credits, commitments and tax. Hourly rates come from the product
+    "Azure OpenAI", reservations from "Azure AI Foundry Provisioned Throughput Reservation".
+
+rates:
+  - deployment: global
+    term: hourly
+    meter_id: 7b26d6a2-b5cc-5fd1-83dc-475ae026d77a
+    price: 1.00
+    effective_start_date: "2024-11-01"
+
+  - deployment: global
+    term: 1-month
+    meter_id: 7b26d6a2-b5cc-5fd1-83dc-475ae026d77a
+    price: 260
+    effective_start_date: "2024-12-04"
+
+  - deployment: global
+    term: 1-year
+    meter_id: 7b26d6a2-b5cc-5fd1-83dc-475ae026d77a
+    price: 2652
+    effective_start_date: "2024-12-04"
+
+  - deployment: data-zone
+    term: hourly
+    meter_id: bfda866e-df89-56db-965f-850435c543da
+    price: 1.20
+    effective_start_date: "2026-09-01"
+
+  - deployment: data-zone
+    term: 1-month
+    meter_id: bfda866e-df89-56db-965f-850435c543da
+    price: 312
+    effective_start_date: "2026-09-01"
+
+  - deployment: data-zone
+    term: 1-year
+    meter_id: bfda866e-df89-56db-965f-850435c543da
+    price: 3180
+    effective_start_date: "2026-09-01"
+
+  - deployment: regional
+    term: hourly
+    meter_id: 32805be6-528b-5a80-a4c1-2d6d0a90c9d2
+    price: 2.36
+    effective_start_date: "2026-09-01"
+
+  - deployment: regional
+    term: 1-month
+    meter_id: 32805be6-528b-5a80-a4c1-2d6d0a90c9d2
+    price: 338
+    effective_start_date: "2026-09-01"
+
+  - deployment: regional
+    term: 1-year
+    meter_id: 32805be6-528b-5a80-a4c1-2d6d0a90c9d2
+    price: 3444
+    effective_start_date: "2026-09-01"

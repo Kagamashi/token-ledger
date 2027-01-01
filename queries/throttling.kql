@@ -1,0 +1,32 @@
+// Who is being refused, how often, and by which limit.
+//
+// A refused call never reaches the model, so this reads the gateway log alone. The status code
+// is not enough: the model itself can answer 429 or 403, and the gateway also returns 403 to a
+// key that belongs to no team product.
+//
+// The caller defines the period first; _to is exclusive:
+//   let _from = datetime(2027-01-01); let _to = datetime(2027-02-01);
+ApiManagementGatewayLogs
+| where TimeGenerated >= _from and TimeGenerated < _to
+| extend AppHeader = coalesce(tostring(RequestHeaders["x-app-id"]), tostring(RequestHeaders["X-App-Id"]))
+| extend
+    Team = iff(isempty(ApimSubscriptionId), "unattributed", ApimSubscriptionId),
+    App = iff(isempty(AppHeader), "unknown", AppHeader),
+    Refusal = case(
+        ResponseCode == 429 and BackendResponseCode == 429, "ModelCapacity",
+        ResponseCode == 429, "TeamRateLimit",
+        ResponseCode == 403 and BackendResponseCode == 403, "ModelForbidden",
+        ResponseCode == 403 and isempty(ProductId), "NoTeamProduct",
+        ResponseCode == 403, "MonthlyQuota",
+        "")
+| summarize
+    Requests = count(),
+    TeamRateLimit429 = countif(Refusal == "TeamRateLimit"),
+    MonthlyQuota403 = countif(Refusal == "MonthlyQuota"),
+    ModelCapacity429 = countif(Refusal == "ModelCapacity"),
+    OtherForbidden403 = countif(Refusal in ("ModelForbidden", "NoTeamProduct")),
+    LastRefused = maxif(TimeGenerated, isnotempty(Refusal))
+    by Team, App
+| extend Refused = TeamRateLimit429 + MonthlyQuota403 + ModelCapacity429 + OtherForbidden403
+| extend RefusedPercent = round(100.0 * Refused / Requests, 1)
+| order by Refused desc, Requests desc

@@ -1,0 +1,114 @@
+# PTU sizing constants per model, for the M4 break-even calculator.
+#
+# These are NOT prices. They are the published capacity parameters that convert a
+# workload shape into a PTU count:
+#
+#   Input TPM       = peak RPM x average prompt size
+#   Output TPM      = peak RPM x average response size
+#   Normalized TPM  = (input TPM x (1 - cache rate)) + (output_to_input_ratio x output TPM)
+#   PTUs required   = normalized TPM / input_tpm_per_ptu
+#
+# The raw result is rounded UP to the deployment type's scale increment, or to its
+# minimum deployment size, whichever is larger.
+#
+# IMPORTANT: GPT-6 and newer models do not use this method. They use normalized-token
+# accounting with per-category weights (cached input, cache writes, long vs short
+# context). They are deliberately absent here; the calculator must refuse a model it
+# has no constants for rather than applying the wrong formula.
+#
+# Source: https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/provisioned-throughput-sizing
+# Accessed: 2027-01-01
+
+schema_version: 1
+
+source:
+  docs: https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/provisioned-throughput-sizing
+  accessed_at: "2027-01-01"
+  note: >-
+    Transcribed by hand from the "Deployment parameters and throughput values by
+    model" table. Re-check on every refresh: Microsoft revises these constants when
+    models change, and a stale ratio silently skews every break-even result.
+    max_prompt_tokens comes from the note above that table: provisioned deployments
+    of these models reject longer prompts unless a spillover deployment exists.
+
+models:
+  # The model the lab deploys (ADR-0010).
+  - model: gpt-5.4-mini
+    version: "2026-03-17"
+    input_tpm_per_ptu: 7900
+    output_to_input_ratio: 6
+    deployment_types:
+      GlobalProvisionedManaged: { minimum_ptu: 15, scale_increment: 5 }
+      DataZoneProvisionedManaged: { minimum_ptu: 15, scale_increment: 5 }
+      ProvisionedManaged: { minimum_ptu: 25, scale_increment: 25 }
+
+  # The model in Microsoft's own worked example, which the tests reproduce.
+  - model: gpt-5.2
+    version: "2025-12-11"
+    input_tpm_per_ptu: 3400
+    output_to_input_ratio: 8
+    deployment_types:
+      GlobalProvisionedManaged: { minimum_ptu: 15, scale_increment: 5 }
+      DataZoneProvisionedManaged: { minimum_ptu: 15, scale_increment: 5 }
+      ProvisionedManaged: { minimum_ptu: 50, scale_increment: 50 }
+
+  - model: gpt-4.1
+    version: "2025-04-14"
+    input_tpm_per_ptu: 3000
+    output_to_input_ratio: 4
+    max_prompt_tokens: 128000
+    deployment_types:
+      GlobalProvisionedManaged: { minimum_ptu: 15, scale_increment: 5 }
+      DataZoneProvisionedManaged: { minimum_ptu: 15, scale_increment: 5 }
+      ProvisionedManaged: { minimum_ptu: 50, scale_increment: 50 }
+
+  - model: gpt-4.1-mini
+    version: "2025-04-14"
+    input_tpm_per_ptu: 14900
+    output_to_input_ratio: 4
+    max_prompt_tokens: 128000
+    deployment_types:
+      GlobalProvisionedManaged: { minimum_ptu: 15, scale_increment: 5 }
+      DataZoneProvisionedManaged: { minimum_ptu: 15, scale_increment: 5 }
+      ProvisionedManaged: { minimum_ptu: 25, scale_increment: 25 }
+
+  - model: gpt-4.1-nano
+    version: "2025-04-14"
+    input_tpm_per_ptu: 59400
+    output_to_input_ratio: 4
+    max_prompt_tokens: 128000
+    deployment_types:
+      GlobalProvisionedManaged: { minimum_ptu: 15, scale_increment: 5 }
+      DataZoneProvisionedManaged: { minimum_ptu: 15, scale_increment: 5 }
+      ProvisionedManaged: { minimum_ptu: 25, scale_increment: 25 }
+
+  - model: gpt-5
+    version: "2025-08-07"
+    input_tpm_per_ptu: 4750
+    output_to_input_ratio: 8
+    deployment_types:
+      GlobalProvisionedManaged: { minimum_ptu: 15, scale_increment: 5 }
+      DataZoneProvisionedManaged: { minimum_ptu: 15, scale_increment: 5 }
+      ProvisionedManaged: { minimum_ptu: 50, scale_increment: 50 }
+
+  - model: gpt-5-mini
+    version: "2025-08-07"
+    input_tpm_per_ptu: 23750
+    output_to_input_ratio: 8
+    deployment_types:
+      GlobalProvisionedManaged: { minimum_ptu: 15, scale_increment: 5 }
+      DataZoneProvisionedManaged: { minimum_ptu: 15, scale_increment: 5 }
+      ProvisionedManaged: { minimum_ptu: 25, scale_increment: 25 }
+
+  - model: gpt-4o
+    version: "2024-08-06"
+    input_tpm_per_ptu: 2500
+    output_to_input_ratio: 4
+    deployment_types:
+      GlobalProvisionedManaged: { minimum_ptu: 15, scale_increment: 5 }
+      DataZoneProvisionedManaged: { minimum_ptu: 15, scale_increment: 5 }
+      ProvisionedManaged: { minimum_ptu: 50, scale_increment: 50 }
+
+# PTU hourly and reservation rates are NOT used by the calculator as defaults. It takes
+# the $/PTU/hour rate as an explicit input so the user states their own hypothesis.
+# The public list rates, with their source and date, are in ptu-rates.yaml.

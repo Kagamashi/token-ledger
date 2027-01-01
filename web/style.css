@@ -1,0 +1,141 @@
+/* Colours come from icon.svg: navy ground, rose for PTU, amber for pay-as-you-go. */
+:root {
+  color-scheme: dark;
+  --ground: #0b1220;
+  --card: #111a2e;
+  --field: #0b1220;
+  --line: #334155;
+  --edge: #64748b;
+  --text: #e8edf5;
+  --quiet: #a3b1c6;
+  --accent: #fb7185;
+  --on-accent: #0b1220;
+  --ptu: #fb7185;
+  --payg: #f59e0b;
+}
+@media (prefers-color-scheme: light) {
+  :root {
+    color-scheme: light;
+    --ground: #f4f6fa;
+    --card: #ffffff;
+    --field: #ffffff;
+    --line: #d5dce7;
+    --edge: #76839a;
+    --text: #0b1220;
+    --quiet: #4a5870;
+    --accent: #be123c;
+    --on-accent: #ffffff;
+    --ptu: #be123c;
+    --payg: #d97706;
+  }
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0 auto;
+  max-width: 72rem;
+  padding: 1rem;
+  background: var(--ground);
+  color: var(--text);
+  font: 1rem/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+header { display: flex; gap: 1rem; align-items: center; margin: 0.5rem 0 1.25rem; }
+header img { flex: none; }
+h1 { font-size: 1.5rem; line-height: 1.2; margin: 0; }
+h2 { font-size: 1.1rem; margin: 0 0 0.75rem; }
+h3 { font-size: 1rem; margin: 1.5rem 0 0.5rem; }
+p { margin: 0.25rem 0 0; }
+header p, footer, small, .source, #eyebrow { color: var(--quiet); }
+small, .source, footer { font-size: 0.875rem; }
+a { color: var(--accent); }
+
+main { display: grid; gap: 1rem; }
+main > *, #details > * { min-width: 0; }
+.card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 1.25rem;
+}
+#details { display: grid; gap: 1rem; align-content: start; }
+
+/* The answer */
+#answer { border-left: 6px solid var(--line); }
+#answer[data-winner="ptu"] { border-left-color: var(--ptu); }
+#answer[data-winner="payg"] { border-left-color: var(--payg); }
+#verdict { font-size: clamp(1.4rem, 5vw, 2.1rem); line-height: 1.2; margin: 0.15rem 0 0.5rem; text-wrap: balance; }
+#answer.refused #verdict { font-size: 1.3rem; }
+#eyebrow { font-size: 0.875rem; margin: 0; }
+#switch { max-width: 60ch; }
+#answer { overflow-wrap: anywhere; }
+
+/* The form */
+fieldset { border: 0; margin: 0 0 1.25rem; padding: 0; display: grid; gap: 0.9rem 1rem; grid-template-columns: 1fr 1fr; align-items: start; }
+legend { font-weight: 650; font-size: 1.1rem; padding: 0; margin-bottom: 0.6rem; }
+.field { display: grid; gap: 0.3rem; min-width: 0; }
+.wide { grid-column: 1 / -1; }
+label { font-size: 0.925rem; font-weight: 550; }
+input, select, button { font: inherit; color: var(--text); border-radius: 8px; min-height: 2.75rem; }
+input, select { width: 100%; background: var(--field); border: 1px solid var(--edge); padding: 0.4rem 0.7rem; }
+input[aria-invalid="true"], select[aria-invalid="true"] { border: 2px solid var(--accent); }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+button { background: transparent; border: 1px solid var(--edge); padding: 0.4rem 0.8rem; cursor: pointer; }
+button:hover { border-color: var(--accent); }
+#presets { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem; margin-top: 0.3rem; }
+#presets button { padding: 0.4rem 0.3rem; line-height: 1.25; font-size: 0.875rem; }
+#presets b { display: block; font-size: 1rem; font-variant-numeric: tabular-nums; }
+#presets button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.actions { display: grid; gap: 0.5rem; }
+
+/* Charts */
+.bar { display: grid; grid-template-columns: 1fr auto; gap: 0.25rem 0.75rem; margin-bottom: 0.9rem; }
+.bar b { font-variant-numeric: tabular-nums; }
+.bar i { grid-column: 1 / -1; height: 20px; min-width: 2px; border-radius: 0 4px 4px 0; }
+.ptu { background: var(--ptu); }
+.payg { background: var(--payg); }
+.strip-bar { display: flex; gap: 2px; height: 20px; }
+.strip-bar i { border-radius: 4px; }
+.strip-row { position: relative; height: 1.6rem; font-size: 0.875rem; }
+.strip-row span { position: absolute; white-space: nowrap; }
+.strip-plot { position: relative; }
+.strip-plot .tick { position: absolute; top: -5px; bottom: -5px; width: 3px; margin-left: -1.5px; background: var(--text); box-shadow: 0 0 0 2px var(--card); border-radius: 2px; }
+.strip-ends { display: flex; justify-content: space-between; color: var(--quiet); font-size: 0.875rem; }
+.key { display: flex; flex-wrap: wrap; gap: 0.25rem 1.25rem; font-size: 0.875rem; margin-top: 0.5rem; }
+.key i { display: inline-block; width: 0.75rem; height: 0.75rem; border-radius: 3px; margin-right: 0.4rem; }
+
+/* Tables and text */
+table { border-collapse: collapse; width: 100%; font-size: 0.925rem; }
+th, td { text-align: left; vertical-align: top; padding: 0.5rem 0.75rem 0.5rem 0; border-top: 1px solid var(--line); }
+thead th { border-top: 0; color: var(--quiet); font-weight: 550; }
+tbody th { font-weight: 550; }
+td { font-variant-numeric: tabular-nums; }
+td small, th small { display: block; font-weight: 400; }
+.yours { color: var(--accent); }
+.date, #tokens td:nth-child(2) { white-space: nowrap; }
+.scroll { overflow-x: auto; }
+.source { margin-top: 0.75rem; }
+dl { display: grid; grid-template-columns: 1fr 1fr; gap: 0.4rem 1rem; margin: 0; }
+dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+summary { cursor: pointer; font-weight: 650; }
+pre { overflow-x: auto; background: var(--field); border: 1px solid var(--line); border-radius: 8px; padding: 0.75rem; font-size: 0.8125rem; }
+footer { margin: 1.5rem 0; display: grid; gap: 0.5rem; max-width: 75ch; }
+[hidden] { display: none !important; }
+
+@media (max-width: 30rem) {
+  .card { padding: 1rem; }
+  table { font-size: 0.8125rem; }
+  td small, th small { font-size: 0.75rem; }
+  th, td { padding-right: 0.5rem; }
+  th:last-child, td:last-child { padding-right: 0; }
+}
+@media (min-width: 60rem) {
+  main { grid-template-columns: 23rem 1fr; align-items: start; }
+  form { grid-column: 1; grid-row: 1 / span 2; }
+  #answer, #details { grid-column: 2; }
+  main { grid-template-rows: auto 1fr; }
+  noscript { grid-column: 1 / -1; }
+}
+@media (forced-colors: active) {
+  .ptu, .payg, .tick, .key i { forced-color-adjust: none; }
+  #presets button[aria-pressed="true"] { outline: 3px solid; }
+}

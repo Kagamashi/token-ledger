@@ -1,0 +1,33 @@
+<policies>
+  <inbound>
+    <base />
+    <!-- 429 over the per-minute limit, 403 over the monthly quota. The counter key is the
+         identifier the logs attribute usage to, so quota and bill cannot disagree. -->
+    <llm-token-limit
+      counter-key="@(context.Subscription.Id)"
+      tokens-per-minute="${tokens_per_minute}"
+      token-quota="${monthly_token_quota}"
+      token-quota-period="Monthly"
+      estimate-prompt-tokens="false"
+      retry-after-header-name="Retry-After"
+      remaining-quota-tokens-header-name="x-remaining-quota-tokens"
+      tokens-consumed-header-name="x-tokens-consumed" />
+    <!-- Dashboard only. Metrics past 100 values per dimension are silently dropped, so Model
+         is the one deployment the lab has, not the free text a caller puts in the body. -->
+    <llm-emit-token-metric namespace="token-ledger">
+      <dimension name="Team" value="${team_name}" />
+      <dimension name="App" value="@(context.Request.Headers.GetValueOrDefault("x-app-id","unknown"))" />
+      <dimension name="Model" value="${model_name}" />
+      <dimension name="Subscription ID" />
+    </llm-emit-token-metric>
+  </inbound>
+  <backend>
+    <base />
+  </backend>
+  <outbound>
+    <base />
+  </outbound>
+  <on-error>
+    <base />
+  </on-error>
+</policies>
