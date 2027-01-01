@@ -92,7 +92,9 @@ These are public list prices for Sweden Central, read from the
 
 ### As a web page
 
-`web/` holds the same calculator as one static page. Any file server will do:
+**Try it: <https://kagamashi.github.io/token-ledger/>**
+
+`web/` holds the same calculator as one static page. To run it yourself, any file server will do:
 
 ```bash
 python3 -m http.server 8000 --directory web

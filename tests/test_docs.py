@@ -1,5 +1,5 @@
-"""The repository is published without its old issues and pull requests, so no document may link to
-them, and every relative Markdown link must point at a file that is there."""
+"""No document may link to issues or pull requests, and every relative Markdown link must point at a
+file that is there."""
 
 from __future__ import annotations
 
