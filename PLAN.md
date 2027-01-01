@@ -83,8 +83,7 @@ Worst case if every team exhausts its quota is 3.5M tokens/month. At the committ
 `gpt-5.4-mini` list price that is under $16 even if every token were output — the
 gateway, not the model, remains the cost (see [docs/COSTS.md](docs/COSTS.md)).
 
-Team names are synthetic placeholders and must stay that way: this repo is written as if
-already public.
+Team names are synthetic placeholders and must stay that way: this repository is public.
 
 ### Policies
 
