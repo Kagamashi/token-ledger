@@ -12,7 +12,7 @@ PTU vs pay-as-you-go break-even calculator.
 
 ## Disclosure rules
 
-This repository is written as if it were already public.
+This repository is public. Anything pushed to it, on any branch, can be read by anyone.
 
 - **Never** use the name of any employer, client, internal system, hostname, tenant ID,
   subscription ID, resource ID, or internal reference number.
