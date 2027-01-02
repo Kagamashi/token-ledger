@@ -12,11 +12,11 @@
       retry-after-header-name="Retry-After"
       remaining-quota-tokens-header-name="x-remaining-quota-tokens"
       tokens-consumed-header-name="x-tokens-consumed" />
-    <!-- Dashboard only. Metrics past 100 values per dimension are silently dropped, so Model
-         is the one deployment the lab has, not the free text a caller puts in the body. -->
+    <!-- Dashboard only, and fixed values only. Metrics past 100 values per dimension are silently
+         dropped, and all teams share the namespace: one caller that sends a new x-app-id each
+         time would blind the dashboard for everyone. Apps come from the logs (ADR-0019). -->
     <llm-emit-token-metric namespace="token-ledger">
       <dimension name="Team" value="${team_name}" />
-      <dimension name="App" value="@(context.Request.Headers.GetValueOrDefault("x-app-id","unknown"))" />
       <dimension name="Model" value="${model_name}" />
       <dimension name="Subscription ID" />
     </llm-emit-token-metric>

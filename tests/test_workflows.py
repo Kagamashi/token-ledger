@@ -92,6 +92,15 @@ def test_the_guard_sees(body, tmp_path):
     assert _problems(path)
 
 
+@pytest.mark.parametrize("path", WORKFLOWS, ids=lambda p: p.name)
+def test_actions_are_pinned_to_a_commit(path):
+    """A tag can be moved to other code. A commit cannot."""
+    for job in _load(path)[0]["jobs"].values():
+        for step in job.get("steps", []):
+            if "uses" in step:
+                assert re.fullmatch(r"[\w./-]+@[0-9a-f]{40}", step["uses"]), step["uses"]
+
+
 def test_publishing_is_manual():
     path = next(p for p in WORKFLOWS if p.name == "pages.yml")
     assert _load(path)[1] == {"workflow_dispatch"}

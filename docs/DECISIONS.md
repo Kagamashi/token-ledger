@@ -148,20 +148,19 @@ enforcement (limits) and attribution (reporting), and the metric dimension budge
 - **Team = one API Management product plus one subscription.** The policy sets
   `counter-key="@(context.Subscription.Id)"`, and the same subscription id appears in
   `ApiManagementGatewayLogs.ApimSubscriptionId`.
-- **App = the `x-app-id` request header**, emitted as a metric dimension and captured as a
-  logged frontend request header.
+- **App = the `x-app-id` request header**, captured as a logged frontend request header. It was
+  also a metric dimension until ADR-0019.
 
 **Why.** Keying the limit on the same identifier used for attribution means a team's quota
 and a team's bill can never disagree. The policy reference confirms a single counter is
 used per `counter-key` value across all scopes it is configured at.
 
-Metric dimensions used: `Team`, `App`, `Model`, `Subscription ID` — four of the five
-allowed, leaving one spare.
+Metric dimensions used: `Team`, `Model` and `Subscription ID`.
 
 **Consequence.** A caller that omits `x-app-id` is attributed to an explicit `unknown`
-bucket rather than being dropped, so the roll-up always reconciles to the total. Teams and
-apps are each capped at 100 distinct values by the metric dimension limit; the Log
-Analytics path has no such cap, which is another reason it is the source of truth.
+bucket rather than being dropped, so the roll-up always reconciles to the total. Teams are
+capped at 100 distinct values by the metric dimension limit; the Log Analytics path has no
+such cap, which is another reason it is the source of truth.
 
 Known caveat recorded for M1: v2 tiers use a token bucket algorithm while classic tiers
 use a sliding window, and the policy "tracks token usage independently at each gateway
@@ -710,6 +709,34 @@ subscription:
 - <https://learn.microsoft.com/en-us/rest/api/aiservices/accountmanagement/model-capacities/list>
 - <https://learn.microsoft.com/en-us/cli/azure/cognitiveservices/usage>
 - <https://learn.microsoft.com/en-us/cli/azure/provider>
+
+---
+
+## ADR-0019 — The gateway refuses what the report cannot price
+
+**Status:** Accepted · 2027-01-02 · The policy has never run in Azure
+
+**Context.** A review of the lab looked for usage that would be charged too low, and for callers who
+could disturb other teams.
+
+**Decision.**
+
+- **Refuse `service_tier` (except `auto` and `default`) and `web_search_options` with `400`.** Both
+  cost more than the price table says, and the token log does not show them. The report calls itself
+  an upper bound, and these would break that. The `OpenAI-Service-Tier` header is removed for the
+  same reason.
+- **`App` is no longer a metric dimension.** `x-app-id` is free text. One caller who sends a new
+  value with each request would fill the 100 values of the dimension, and API Management would then
+  drop metrics of every team without an error. The workbook already reads apps from the logs.
+
+**Consequence.** A new option with its own price would open the gap again, so this list needs a look
+whenever the API changes. A body that is not a JSON object fails in the policy and is not forwarded.
+
+**Sources** (accessed 2027-01-02):
+
+- <https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/priority-processing>
+- <https://learn.microsoft.com/en-us/azure/api-management/llm-emit-token-metric-policy>
+- <https://learn.microsoft.com/en-us/azure/api-management/api-management-policy-expressions>
 
 ---
 

@@ -1,6 +1,6 @@
 # Next
 
-State on 2027-01-01. The repository is public and the break-even calculator is online at
+State on 2027-01-02. The repository is public and the break-even calculator is online at
 <https://kagamashi.github.io/token-ledger/>. The Azure lab is written but has never run, and Azure
 is parked until **11 January 2027**.
 
@@ -14,6 +14,8 @@ is parked until **11 January 2027**.
 
 - **Everything in Azure.** `terraform plan` has never run, no Kusto engine has executed the queries,
   and `chargeback` and `scripts/lab_preflight.py` have only met fake answers.
+- **The gateway policies.** API Management has to compile the request check of ADR-0019. Send one call
+  with `"service_tier": "priority"`, which must give `400`, and a normal one, which must work.
 - **The web page** in Safari, in Firefox, on a real phone and with a screen reader. It was checked in
   a Chromium browser at desktop and phone size, in both themes and with the keyboard.
 

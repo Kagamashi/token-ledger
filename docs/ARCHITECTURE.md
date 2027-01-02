@@ -16,7 +16,7 @@ identity. A gateway in front of the model supplies all three.
                                                      │
                       inbound policy, product scope: │
                         llm-token-limit              │  counter-key = context.Subscription.Id
-                        llm-emit-token-metric        │  dimensions: Team, App, Model, Subscription ID
+                        llm-emit-token-metric        │  dimensions: Team, Model, Subscription ID
                                                      │
                                       managed identity, no keys
                                                      │
