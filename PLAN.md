@@ -91,8 +91,9 @@ The policies are templates in `infra/terraform/envs/lab/policies/`:
 
 - **`team.xml.tftpl`, product scope:** `llm-token-limit`, keyed on the subscription ID, with the
   team's per-minute limit and monthly quota; `llm-emit-token-metric` with the dimensions
-  Team, App, Model and Subscription ID, which is four of the five allowed.
-- **`api.xml.tftpl`, API scope:** rejects calls without a team product, routes to the Foundry
+  Team, Model and Subscription ID. Apps are reported from the logs (ADR-0019).
+- **`api.xml.tftpl`, API scope:** rejects calls without a team product and options that the price
+  table can't price, routes to the Foundry
   backend, removes the caller's credentials and attaches the managed identity token.
 
 ### Check to run before the code is final
